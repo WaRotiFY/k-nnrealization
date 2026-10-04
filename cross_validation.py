@@ -28,3 +28,13 @@ def kfold(n, n_folds):
         mask_false = np.roll(mask_false, roll_koeff)
         koeff_f -= 1
     return data
+
+
+def knn_cross_val_score(X, y, k_list, score, cv=None, **kwargs):
+    k_max = max(k_list)
+    if cv == None:
+        cv = kfold(len(X), n_folds)
+    for train, valid in cv:
+        model = KNNClassifier(k_max, **kwargs)
+        model.fit(X[train], y[train])
+        model.find_kneighbors(X, )
