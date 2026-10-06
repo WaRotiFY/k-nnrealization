@@ -1,11 +1,19 @@
 import numpy as np
+from nearest_neighbors import KNNClassifier
+
+if not hasattr(np, 'int'):
+    np.int = int
+
+
+def accuracy(pred, target):
+    return np.sum(pred == target) / target.shape[0]
 
 
 def kfold(n, n_folds):
     if n <= 0:
         return []
     elif n_folds > n:
-        raise KeyError("Too many folds")
+        raise ValueError("Too many folds")
     elif n == 1:
         return [(np.arange(n), [])]
     data = []
@@ -32,9 +40,38 @@ def kfold(n, n_folds):
 
 def knn_cross_val_score(X, y, k_list, score, cv=None, **kwargs):
     k_max = max(k_list)
-    if cv == None:
-        cv = kfold(len(X), n_folds)
-    for train, valid in cv:
+    if cv is None:
+        cv = kfold(X.shape[0], n_folds=3)
+    res = {k: np.zeros(len(cv)) for k in k_list}
+    weights = kwargs.get('weights', False)
+    for i, (train, valid) in enumerate(cv):
         model = KNNClassifier(k_max, **kwargs)
         model.fit(X[train], y[train])
-        model.find_kneighbors(X, )
+        k_max_dist, k_max_seq = model.find_kneighbors(
+            X[valid], return_distance=True)
+        targets, y_i = np.unique(y[train], return_inverse=True)
+        for k in k_list:
+            pred = private_predict(
+                targets,
+                y_i,
+                X[valid].shape[0],
+                k,
+                k_max_dist,
+                k_max_seq,
+                weights)
+            if score == 'accuracy':
+                res[k][i] = accuracy(pred, y[valid])
+    return res
+
+
+def private_predict(targets, y_i, data_count, k, distance, sequence, weights):
+    t_count = targets.shape[0]
+    proc_targ = y_i[sequence][:, :k]
+    if not weights:
+        w = np.ones((data_count, k))
+    else:
+        w = 1 / (distance[:, :k] + 1e-5)
+    votes = np.zeros((data_count, t_count))
+    rows = np.arange(data_count)[:, np.newaxis]
+    np.add.at(votes, (rows, proc_targ), w)
+    return targets[votes.argmax(axis=1)]
