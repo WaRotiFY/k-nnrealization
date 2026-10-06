@@ -4,7 +4,7 @@ from sklearn.neighbors import NearestNeighbors
 
 
 class KNNClassifier:
-    def __init__(self, k, strategy, metric, weights, test_block_size=None):
+    def __init__(self, k, strategy, metric, weights=False, test_block_size=None):
         self.k = k
         self.strategy = strategy
         self.metric = metric
